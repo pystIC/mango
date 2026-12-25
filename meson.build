@@ -1,5 +1,6 @@
 project('mango', ['c'],
   version : '0.19.22',
+  default_options : ['buildtype=release'],
 )
 
 subdir('protocols')
@@ -68,12 +69,8 @@ endif
 
 # define compilation args
 c_args = [
-  '-g',
-  '-O2',
-  '-U_FORTIFY_SOURCE',
   '-Wno-unused-function',
   '-Wno-unused-parameter',
-  '-Wno-unused-result',
   '-DWLR_USE_UNSTABLE',
   '-D_POSIX_C_SOURCE=200809L',
   '-DVERSION="@0@"'.format(version_with_hash),
@@ -173,9 +170,6 @@ executable('mmsg',
   install: true,
 
   c_args: [
-    '-g',
-    '-O2',
-    '-U_FORTIFY_SOURCE',
     '-Wno-unused-function',
     '-Wno-unused-parameter',
     '-DWLR_USE_UNSTABLE',
@@ -226,9 +220,6 @@ executable('mangonag',
   install: true,
 
   c_args: [
-    '-g',
-    '-O2',
-    '-U_FORTIFY_SOURCE',
     '-Wno-unused-function',
     '-Wno-unused-parameter',
     '-DWLR_USE_UNSTABLE',
