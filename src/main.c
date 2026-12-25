@@ -28,6 +28,7 @@
 #include "mango/manage/misc.h"
 #include "mango/manage/monitor.h"
 #include "wlr/util/box.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <getopt.h>
 #include <libinput.h>
@@ -42,6 +43,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -450,7 +452,13 @@ void run(char *startup_cmd, int readiness_fd) {
 	 * startup by writing \n to the provided file descriptor and closing it
 	 */
 	if (readiness_fd > 2) {
-		write(readiness_fd, "\n", 1);
+		ssize_t n;
+		do {
+			n = write(readiness_fd, "\n", 1);
+		} while (n < 0 && errno == EINTR);
+		if (n < 0)
+			wlr_log(WLR_ERROR, "failed to write readiness fd: %s",
+					strerror(errno));
 		close(readiness_fd);
 	}
 

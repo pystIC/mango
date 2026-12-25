@@ -6,6 +6,7 @@
 #include "mango/common/util.h"
 #include "mango/config/error_store.h"
 #include "mango/manage/monitor.h"
+#include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>
@@ -229,9 +230,28 @@ static void nag_pipe_text(int fd) {
 	while (shown < 3 && fgets(buffer, sizeof(buffer), file)) {
 		if (buffer[0] == '\n')
 			continue;
-		write(fd, buffer, strlen(buffer));
-		if (buffer[strlen(buffer) - 1] != '\n')
-			write(fd, "\n", 1);
+		size_t blen = strlen(buffer);
+		ssize_t off = 0;
+		while ((size_t)off < blen) {
+			ssize_t n = write(fd, buffer + off, blen - (size_t)off);
+			if (n < 0) {
+				if (errno == EINTR)
+					continue;
+				fclose(file);
+				return;
+			}
+			off += n;
+		}
+		if (blen > 0 && buffer[blen - 1] != '\n') {
+			ssize_t n;
+			do {
+				n = write(fd, "\n", 1);
+			} while (n < 0 && errno == EINTR);
+			if (n < 0) {
+				fclose(file);
+				return;
+			}
+		}
 		shown++;
 	}
 	fclose(file);
@@ -239,9 +259,23 @@ static void nag_pipe_text(int fd) {
 	int hidden = total - shown;
 	if (hidden > 0) {
 		char summary[80];
-		snprintf(summary, sizeof(summary), "\xe2\x80\xa6 (+%d more line%s)\n",
-				 hidden, hidden == 1 ? "" : "s");
-		write(fd, summary, strlen(summary));
+		int slen = snprintf(summary, sizeof(summary),
+							"\xe2\x80\xa6 (+%d more line%s)\n", hidden,
+							hidden == 1 ? "" : "s");
+		if (slen > 0) {
+			size_t len = (size_t)slen < sizeof(summary) ? (size_t)slen
+														: sizeof(summary) - 1;
+			ssize_t off = 0;
+			while ((size_t)off < len) {
+				ssize_t n = write(fd, summary + off, len - (size_t)off);
+				if (n < 0) {
+					if (errno == EINTR)
+						continue;
+					break;
+				}
+				off += n;
+			}
+		}
 	}
 }
 
